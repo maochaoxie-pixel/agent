@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>多智能体嵌入式全链路自动开发与烧录调试一体化平台</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft Yahei", sans-serif;
+        }
+
+        body {
+            background-color: #0f141e;
+            color: #e5e7eb;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #38bdf8;
+            margin-bottom: 1rem;
+            font-size: 28px;
+        }
+
+        .desc {
+            text-align: center;
+            color: #9ca3af;
+            margin-bottom: 2rem;
+            line-height: 1.6;
+        }
+
+        /* 多智能体面板 */
+        .agent-card {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .agent-item {
+            background: #1e293b;
+            padding: 1rem;
+            border-radius: 10px;
+            border: 1px solid #334155;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .agent-item:hover {
+            border-color: #38bdf8;
+            transform: translateY(-3px);
+        }
+
+        .agent-item h4 {
+            color: #38bdf8;
+            margin-bottom: 0.5rem;
+        }
+
+        .agent-item p {
+            font-size: 13px;
+            color: #9ca3af;
+        }
+
+        /* 主体左右布局 */
+        .main-row {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 2rem;
+        }
+
+        .panel {
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid #334155;
+        }
+
+        h3 {
+            color: #38bdf8;
+            margin-bottom: 1rem;
+            border-left: 4px solid #38bdf8;
+            padding-left: 0.5rem;
+        }
+
+        select, textarea, button {
+            width: 100%;
+            padding: 12px 14px;
+            margin: 8px 0;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            background: #0f141e;
+            color: #e5e7eb;
+            font-size: 15px;
+        }
+
+        button {
+            background: #0284c7;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: #0369a1;
+        }
+
+        button:disabled {
+            background: #334155;
+            cursor: not-allowed;
+        }
+
+        pre {
+            background: #0b1220;
+            padding: 1rem;
+            border-radius: 8px;
+            color: #4ade80;
+            min-height: 260px;
+            max-height: 350px;
+            overflow: auto;
+            white-space: pre-wrap;
+            font-family: "Consolas", "Monaco", monospace;
+        }
+
+        .log-box {
+            background: #0b1220;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            color: #fbbf24;
+            white-space: pre-wrap;
+            min-height: 120px;
+            font-family: "Consolas", "Monaco", monospace;
+        }
+
+        .loading {
+            color: #38bdf8;
+            animation: blink 1s infinite alternate;
+        }
+
+        @keyframes blink {
+            from { opacity: 0.6; }
+            to { opacity: 1; }
+        }
+
+        /* 适配手机 */
+        @media (max-width: 900px) {
+            .main-row {
+                grid-template-columns: 1fr;
+            }
+            .agent-card {
+                grid-template-columns: repeat(2,1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>多智能体嵌入式全链路自动开发与烧录调试一体化平台</h1>
+        <p class="desc">
+            只需输入自然语言功能需求，多智能体协同全自动完成：需求解析 → 代码生成 → 仿真编译 → 固件烧录 → 在线调试<br>
+            支持全品类嵌入式主控，全程零手动开发配置
+        </p>
+
+        <!-- 多智能体分工面板 -->
+        <div class="agent-card">
+            <div class="agent-item">
+                <h4>需求解析智能体</h4>
+                <p>理解自然语言、识别主控与传感器、拆解功能模块</p>
+            </div>
+            <div class="agent-item">
+                <h4>硬件匹配智能体</h4>
+                <p>自动匹配引脚、外设驱动、底层硬件初始化模板</p>
+            </div>
+            <div class="agent-item">
+                <h4>代码生成智能体</h4>
+                <p>生成标准工程代码、业务逻辑、驱动配置全量代码</p>
+            </div>
+            <div class="agent-item">
+                <h4>编译烧录调试智能体</h4>
+                <p>仿真编译、固件自动烧录、串口在线实时调试</p>
+            </div>
+        </div>
+
+        <div class="main-row">
+            <!-- 左侧输入区 -->
+            <div class="panel">
+                <h3>参数配置 & 需求输入</h3>
+                <form id="devForm">
+                    <select name="main_ctrl" id="mainCtrl">
+                        <option value="51单片机">51 单片机</option>
+                        <option value="STM32F103">STM32F103</option>
+                        <option value="STM32F407">STM32F407</option>
+                        <option value="STM32H743">STM32H743</option>
+                        <option value="ESP32">ESP32</option>
+                        <option value="ESP8266">ESP8266</option>
+                        <option value="ArduinoUno">Arduino Uno</option>
+                        <option value="ArduinoMega">Arduino Mega</option>
+                        <option value="RK3566">瑞宸 RK3566</option>
+                        <option value="A40">全志 A40</option>
+                        <option value="HC32">华大 HC32</option>
+                        <option value="GD32">兆易 GD32</option>
+                    </select>
+
+                    <textarea name="content" id="content" rows="8" placeholder="请输入项目功能需求：
+例如：
+1、ESP32 搭配 MQ7 烟雾传感器，实时采集浓度并串口打印
+2、STM32 实现DHT11温湿度采集，超过阈值LED报警
+只需描述功能，平台全自动完成开发、烧录、调试"></textarea>
+
+                    <button type="submit" id="submitBtn">🚀 多智能体全自动开始开发</button>
+                </form>
+            </div>
+
+            <!-- 右侧结果展示区 -->
+            <div class="panel">
+                <h3>智能体自动生成工程代码</h3>
+                <pre id="codeDisplay">// 等待智能体生成代码...
+请输入需求并点击开始开发按钮</pre>
+
+                <h3 style="margin-top:1rem;">编译 / 烧录 / 在线调试日志</h3>
+                <div class="log-box" id="logDisplay">
+等待任务开始...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 模拟不同主控的示例代码
+        const demoCodeMap = {
+            "ESP32": `#include <Arduino.h>
+#include <HardwareSerial.h>
+
+// MQ7烟雾传感器引脚定义
+#define MQ7_PIN 34
+
+// 串口初始化
+void setup() {
+  Serial.begin(115200);
+  pinMode(MQ7_PIN, INPUT);
+  Serial.println("ESP32 MQ7烟雾传感器采集程序启动");
+}
+
+// 主循环
+void loop() {
+  // 读取传感器模拟值
+  int smokeValue = analogRead(MQ7_PIN);
+  // 转换为浓度（简易映射）
+  float concentration = map(smokeValue, 0, 4095, 0, 1000);
+  
+  // 串口打印
+  Serial.print("烟雾浓度: ");
+  Serial.print(concentration);
+  Serial.println(" ppm");
+  
+  delay(1000);
+}`,
+            "STM32F103": `#include "stm32f10x.h"
+#include "delay.h"
+#include "dht11.h"
+
+// LED报警引脚定义
+#define LED_PIN GPIO_Pin_13
+#define LED_PORT GPIOC
+
+// 阈值设置
+#define TEMP_THRESHOLD 30.0
+#define HUMI_THRESHOLD 70.0
+
+void GPIO_Config(void) {
+  GPIO_InitTypeDef GPIO_InitStructure;
+  RCC_APB2PeriphClockCmd(RCC_APB2Periph_GPIOC, ENABLE);
+  
+  // LED引脚配置为推挽输出
+  GPIO_InitStructure.GPIO_Pin = LED_PIN;
+  GPIO_InitStructure.GPIO_Mode = GPIO_Mode_Out_PP;
+  GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;
+  GPIO_Init(LED_PORT, &GPIO_InitStructure);
+  GPIO_SetBits(LED_PORT, LED_PIN); // 初始熄灭
+}
+
+int main(void) {
+  float temp, humi;
+  GPIO_Config();
+  DHT11_Init();
+  delay_init();
+  
+  while(1) {
+    // 读取温湿度
+    if(DHT11_Read_Data(&temp, &humi)) {
+      // 打印数据
+      printf("温度: %.1f℃, 湿度: %.1f%%\\r\\n", temp, humi);
+      
+      // 阈值判断
+      if(temp > TEMP_THRESHOLD || humi > HUMI_THRESHOLD) {
+        GPIO_ResetBits(LED_PORT, LED_PIN); // 点亮LED报警
+      } else {
+        GPIO_SetBits(LED_PORT, LED_PIN); // 熄灭LED
+      }
+    }
+    delay_ms(1000);
+  }
+}`,
+            "51单片机": `#include <reg51.h>
+
+// 定义端口
+sbit LED = P1^0;
+sbit DHT11 = P2^0;
+
+// 延时函数
+void delay_ms(unsigned int ms) {
+  unsigned int i,j;
+  for(i=ms;i>0;i--)
+    for(j=110;j>0;j--);
+}
+
+// 读取DHT11数据（简易版）
+unsigned char DHT11_Read(void) {
+  // 省略DHT11通信逻辑
+  return 0;
+}
+
+void main(void) {
+  unsigned char temp, humi;
+  LED = 1; // 初始关闭
+  while(1) {
+    temp = DHT11_Read();
+    humi = DHT11_Read();
+    
+    // 阈值判断
+    if(temp > 30 || humi > 70) {
+      LED = 0; // 报警
+    } else {
+      LED = 1;
+    }
+    delay_ms(1000);
+  }
+}`
+        };
+
+        // 表单提交处理
+        const devForm = document.getElementById('devForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const codeDisplay = document.getElementById('codeDisplay');
+        const logDisplay = document.getElementById('logDisplay');
+        const mainCtrl = document.getElementById('mainCtrl');
+        const content = document.getElementById('content');
+
+        devForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const ctrl = mainCtrl.value;
+            const reqContent = content.value.trim();
+
+            if (!reqContent) {
+                alert('请输入功能需求！');
+                return;
+            }
+
+            // 禁用按钮，显示加载状态
+            submitBtn.disabled = true;
+            submitBtn.textContent = '🔄 智能体正在处理中...';
+            codeDisplay.textContent = '// 需求解析中...\n// 智能体正在拆解功能模块、匹配硬件驱动...';
+            logDisplay.textContent = '开始执行多智能体协同开发流程...\n';
+
+            // 模拟分步执行（更贴近真实流程）
+            try {
+                // 1. 需求解析
+                await delay(1000);
+                logDisplay.textContent += '[需求解析智能体] ✅ 已识别主控：' + ctrl + '\n';
+                logDisplay.textContent += '[需求解析智能体] ✅ 已拆解功能需求：' + reqContent.substring(0, 50) + '...\n';
+
+                // 2. 硬件匹配
+                await delay(1500);
+                logDisplay.textContent += '[硬件匹配智能体] ✅ 已匹配引脚和驱动模板\n';
+                
+                // 3. 代码生成
+                await delay(2000);
+                const demoCode = demoCodeMap[ctrl] || demoCodeMap["ESP32"];
+                codeDisplay.textContent = demoCode;
+                logDisplay.textContent += '[代码生成智能体] ✅ 已生成完整工程代码\n';
+
+                // 4. 编译烧录调试
+                await delay(1500);
+                logDisplay.textContent += '[编译烧录调试智能体] ✅ 工程编译通过\n';
+                await delay(1000);
+                logDisplay.textContent += '[编译烧录调试智能体] ✅ 固件打包完成\n';
+                await delay(1000);
+                logDisplay.textContent += '[编译烧录调试智能体] ✅ 自动烧录至' + ctrl + '成功\n';
+                await delay(500);
+                logDisplay.textContent += '[编译烧录调试智能体] ✅ 进入在线实时调试状态\n';
+                logDisplay.textContent += '\n🎉 全流程完成！可查看生成的代码并进行在线调试';
+
+            } catch (err) {
+                logDisplay.textContent += '[错误] ❌ ' + err.message + '\n';
+            } finally {
+                // 恢复按钮
+                submitBtn.disabled = false;
+                submitBtn.textContent = '🚀 多智能体全自动开始开发';
+            }
+        });
+
+        // 延时函数
+        function delay(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+    </script>
+</body>
+</html>
